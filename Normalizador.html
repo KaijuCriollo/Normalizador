@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Procesador de Envíos — PedidosYa</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F5F2ED;
+    --surface: #FDFCFA;
+    --border: #DDD9D0;
+    --border-dark: #B8B2A7;
+    --text: #1A1816;
+    --text-muted: #6B6560;
+    --accent: #E8401C;
+    --accent-light: #FDF0ED;
+    --success: #1A6B3C;
+    --success-bg: #EDF7F2;
+    --warning: #7A4F00;
+    --warning-bg: #FFF8EC;
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-weight: 300;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    padding: 2rem 2.5rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    align-items: baseline;
+    gap: 1.5rem;
+  }
+
+  .logo {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .logo-sep {
+    width: 1px;
+    height: 14px;
+    background: var(--border-dark);
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  .logo-name {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    letter-spacing: 0.04em;
+  }
+
+  main {
+    flex: 1;
+    display: grid;
+    place-items: start center;
+    padding: 3rem 1.5rem;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    width: 100%;
+    max-width: 560px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 2rem 2rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .card-title {
+    font-size: 20px;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    margin-bottom: 0.4rem;
+  }
+
+  .card-subtitle {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    font-weight: 300;
+  }
+
+  .card-body { padding: 1.75rem 2rem; }
+
+  /* Drop zone */
+  .drop-zone {
+    border: 1.5px dashed var(--border-dark);
+    border-radius: 2px;
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    position: relative;
+  }
+
+  .drop-zone:hover, .drop-zone.over {
+    border-color: var(--accent);
+    background: var(--accent-light);
+  }
+
+  .drop-icon {
+    width: 36px;
+    height: 36px;
+    margin: 0 auto 0.75rem;
+    opacity: 0.4;
+  }
+
+  .drop-label {
+    font-size: 14px;
+    color: var(--text);
+    font-weight: 400;
+    margin-bottom: 4px;
+  }
+
+  .drop-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+  }
+
+  input[type=file] { display: none; }
+
+  /* File chip */
+  .file-chip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 10px 14px;
+    margin-top: 1rem;
+  }
+
+  .file-chip svg { flex-shrink: 0; opacity: 0.5; }
+
+  .file-chip-name {
+    flex: 1;
+    font-size: 13px;
+    font-family: var(--mono);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .file-chip-size {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+  }
+
+  /* Progress */
+  .progress-wrap { margin-top: 1.25rem; }
+
+  .progress-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    margin-bottom: 6px;
+  }
+
+  .progress-track {
+    height: 2px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+
+  /* Metrics */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 1.25rem;
+  }
+
+  .metric {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 12px;
+    text-align: center;
+  }
+
+  .metric-val {
+    font-size: 26px;
+    font-weight: 400;
+    font-family: var(--mono);
+    letter-spacing: -0.03em;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .metric-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    letter-spacing: 0.02em;
+  }
+
+  /* Download button */
+  .btn-download {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 1rem;
+    padding: 12px;
+    background: var(--text);
+    color: var(--surface);
+    border: none;
+    border-radius: 2px;
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .btn-download:hover { background: #333; }
+
+  /* Warning box */
+  .warn-box {
+    margin-top: 0.75rem;
+    background: var(--warning-bg);
+    border: 1px solid #F0D080;
+    border-radius: 2px;
+    padding: 12px 14px;
+  }
+
+  .warn-title {
+    font-size: 12px;
+    font-weight: 500;
+    font-family: var(--mono);
+    color: var(--warning);
+    margin-bottom: 6px;
+  }
+
+  .warn-list {
+    list-style: none;
+    padding: 0;
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--warning);
+    line-height: 1.8;
+  }
+
+  /* Error box */
+  .err-box {
+    margin-top: 1rem;
+    background: #FEF0EE;
+    border: 1px solid #F8BFB5;
+    border-radius: 2px;
+    padding: 12px 14px;
+    font-size: 13px;
+    font-family: var(--mono);
+    color: var(--accent);
+  }
+
+  /* Success indicator */
+  .success-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--success);
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  footer {
+    text-align: center;
+    padding: 1.5rem;
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+    letter-spacing: 0.04em;
+  }
+
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="logo">PEYA</span>
+  <span class="logo-sep"></span>
+  <span class="logo-name">procesador de envíos</span>
+</header>
+
+<main>
+  <div class="card">
+    <div class="card-header">
+      <h1 class="card-title">Asignador de tiendas</h1>
+      <p class="card-subtitle">Subí el Excel de envíos y te devuelvo el archivo con el número de tienda en la columna E. Todo corre en tu navegador, nada se sube a ningún servidor.</p>
+    </div>
+    <div class="card-body">
+
+      <div class="drop-zone" id="drop-zone"
+        onclick="document.getElementById('file-input').click()"
+        ondragover="handleDrag(event,'over')"
+        ondragleave="handleDrag(event,'out')"
+        ondrop="handleDrag(event,'drop')">
+        <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M12 12V4m0 0L8 8m4-4l4 4"/>
+        </svg>
+        <p class="drop-label">Arrastrá el archivo o hacé clic</p>
+        <p class="drop-hint">.xlsx — mismo formato de siempre</p>
+        <input type="file" id="file-input" accept=".xlsx" onchange="handleFile(this.files[0])">
+      </div>
+
+      <div id="file-chip" class="file-chip hidden">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>
+        </svg>
+        <span class="file-chip-name" id="chip-name"></span>
+        <span class="file-chip-size" id="chip-size"></span>
+      </div>
+
+      <div id="progress-wrap" class="progress-wrap hidden">
+        <p class="progress-label" id="progress-label">procesando...</p>
+        <div class="progress-track"><div class="progress-bar" id="progress-bar"></div></div>
+      </div>
+
+      <div id="result-wrap" class="hidden">
+        <div class="metrics" id="metrics"></div>
+        <button class="btn-download" onclick="downloadResult()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+          </svg>
+          descargar archivo procesado
+        </button>
+        <div id="warn-wrap" class="warn-box hidden">
+          <p class="warn-title">⚠ direcciones sin asignar</p>
+          <ul class="warn-list" id="warn-list"></ul>
+        </div>
+      </div>
+
+      <div id="err-wrap" class="err-box hidden" id="err-wrap"></div>
+
+    </div>
+  </div>
+</main>
+
+<footer>procesa localmente · sin servidores · sin cookies</footer>
+
+<script>
+let resultBlob = null;
+let origName = '';
+
+function handleDrag(e, type) {
+  e.preventDefault();
+  const dz = document.getElementById('drop-zone');
+  if (type === 'over') dz.classList.add('over');
+  else if (type === 'out') dz.classList.remove('over');
+  else { dz.classList.remove('over'); handleFile(e.dataTransfer.files[0]); }
+}
+
+function normalize(s) {
+  if (!s) return '';
+  return s.toLowerCase().trim()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/^(av\.|avenida|cl|calle)\s+/, '');
+}
+
+const MANUAL_MAP = {
+  '1° junta 5800': 77, 'primera junta 5800': 77,
+  '14 3880': 1023, 'pte. peron 3084': 146, 'pte peron 3084': 146,
+  'rt. 26 esq. corrientes': 179, 'rt. 26 esq.corrientes': 179,
+  'pres. juan domingo peron 7230': 1022,
+  'ejercito arg. y batalla de salta': 1801,
+  'ejercito argentino y batalla de salta': 1801,
+};
+
+function matchTienda(addr, lookup, numSet) {
+  if (!addr || typeof addr !== 'string') return null;
+  let m = addr.match(/(?:Tienda\s+)?(\d+)\s*[-–]\s*/i);
+  if (m) { const n = parseInt(m[1]); if (numSet.has(n)) return n; }
+  let m2 = addr.match(/^(\d+)\s*[-–]\s*/);
+  if (m2) { const n = parseInt(m2[1]); if (numSet.has(n)) return n; }
+  const norm = normalize(addr);
+  let clean = norm.replace(/^tienda\s+\d+\s*[-–]\s*/, '').replace(/^\d+\s*[-–]\s*/, '').replace(/\s*[-–]\s*.*/,'').trim();
+  if (MANUAL_MAP[clean] !== undefined) return MANUAL_MAP[clean];
+  if (MANUAL_MAP[norm] !== undefined) return MANUAL_MAP[norm];
+  if (lookup[clean] !== undefined) return lookup[clean];
+  if (lookup[norm] !== undefined) return lookup[norm];
+  const nm = clean.match(/\d+/);
+  if (nm) {
+    const num = nm[0];
+    const street = clean.replace(/\d+/g, '').trim();
+    for (const [key, tid] of Object.entries(lookup)) {
+      const kn = key.match(/\d+/);
+      if (kn && kn[0] === num) {
+        const ks = key.replace(/\d+/g, '').trim();
+        if (ks && street && (ks.includes(street) || street.includes(ks))) return tid;
+      }
+    }
+  }
+  return null;
+}
+
+function setProgress(pct, label) {
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-label').textContent = label;
+}
+
+function show(id) { document.getElementById(id).classList.remove('hidden'); }
+function hide(id) { document.getElementById(id).classList.add('hidden'); }
+
+function handleFile(file) {
+  if (!file) return;
+  origName = file.name.replace(/\.xlsx$/i, '');
+  document.getElementById('chip-name').textContent = file.name;
+  document.getElementById('chip-size').textContent = (file.size / 1024).toFixed(0) + ' KB';
+  show('file-chip');
+  hide('result-wrap');
+  hide('err-wrap');
+  show('progress-wrap');
+  setProgress(10, 'leyendo archivo...');
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      setProgress(30, 'cargando hojas...');
+      const wb = XLSX.read(e.target.result, { type: 'array', cellDates: true });
+      const wsEnvios = wb.Sheets['Envios'];
+      const wsTiendas = wb.Sheets['tiendas'];
+      if (!wsEnvios || !wsTiendas) throw new Error('No se encontraron las hojas "Envios" y "tiendas"');
+
+      setProgress(50, 'construyendo índice de tiendas...');
+      const tRows = XLSX.utils.sheet_to_json(wsTiendas, { header: 1 });
+      const lookup = {};
+      const numSet = new Set();
+      for (let i = 1; i < tRows.length; i++) {
+        const r = tRows[i];
+        if (!r || r.length < 2) continue;
+        const tid = parseInt(r[0]);
+        const dir = String(r[1] || '');
+        if (!isNaN(tid) && dir) {
+          lookup[normalize(dir)] = tid;
+          numSet.add(tid);
+        }
+      }
+
+      setProgress(65, 'identificando tiendas...');
+      const eRows = XLSX.utils.sheet_to_json(wsEnvios, { header: 1 });
+      const unmatched = new Set();
+      let matched = 0;
+      eRows[0][4] = 'Tienda';
+      for (let i = 1; i < eRows.length; i++) {
+        const r = eRows[i];
+        if (!r || r.length === 0) continue;
+        const addr = r[3];
+        const tid = matchTienda(String(addr || ''), lookup, numSet);
+        r[4] = tid !== null ? tid : null;
+        if (tid !== null) matched++;
+        else if (addr) unmatched.add(String(addr));
+      }
+
+      setProgress(85, 'generando archivo...');
+      const newWs = XLSX.utils.aoa_to_sheet(eRows);
+      if (wsEnvios['!cols']) newWs['!cols'] = wsEnvios['!cols'];
+      wb.Sheets['Envios'] = newWs;
+      const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      resultBlob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+
+      setProgress(100, 'listo');
+      setTimeout(() => hide('progress-wrap'), 400);
+
+      const total = eRows.length - 1;
+      document.getElementById('metrics').innerHTML = [
+        { val: total, label: 'envíos totales' },
+        { val: matched, label: 'asignados' },
+        { val: unmatched.size, label: 'sin asignar' },
+      ].map(m => `<div class="metric"><div class="metric-val">${m.val}</div><div class="metric-label">${m.label}</div></div>`).join('');
+
+      if (unmatched.size > 0) {
+        document.getElementById('warn-list').innerHTML = [...unmatched].map(u => `<li>${u}</li>`).join('');
+        show('warn-wrap');
+      } else hide('warn-wrap');
+
+      show('result-wrap');
+    } catch(err) {
+      hide('progress-wrap');
+      const eb = document.getElementById('err-wrap');
+      eb.textContent = '✕ ' + err.message;
+      show('err-wrap');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function downloadResult() {
+  if (!resultBlob) return;
+  const url = URL.createObjectURL(resultBlob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = origName + '_procesado.xlsx';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
