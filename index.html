@@ -3,315 +3,255 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Procesador de Envíos — PedidosYa</title>
+<title>Normalizador de Envíos — PedidosYa</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-  :root {
-    --bg: #F5F2ED;
-    --surface: #FDFCFA;
-    --border: #DDD9D0;
-    --border-dark: #B8B2A7;
-    --text: #1A1816;
-    --text-muted: #6B6560;
-    --accent: #E8401C;
-    --accent-light: #FDF0ED;
-    --success: #1A6B3C;
-    --success-bg: #EDF7F2;
-    --warning: #7A4F00;
-    --warning-bg: #FFF8EC;
-    --mono: 'DM Mono', monospace;
-    --sans: 'DM Sans', sans-serif;
-  }
+:root {
+  --red: #C0001A;
+  --red-dark: #8B0013;
+  --red-light: #E8001F;
+  --surface: #FFFFFF;
+  --surface2: #F5F5F5;
+  --border: #000000;
+  --text: #000000;
+  --text-inv: #FFFFFF;
+  --mono: 'DM Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+}
 
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--sans);
-    font-weight: 300;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-  }
+body {
+  background: var(--red);
+  color: var(--text);
+  font-family: var(--sans);
+  font-weight: 300;
+  min-height: 100vh;
+}
 
-  header {
-    padding: 2rem 2.5rem 1.5rem;
-    border-bottom: 1px solid var(--border);
-    background: var(--surface);
-    display: flex;
-    align-items: baseline;
-    gap: 1.5rem;
-  }
+header {
+  background: #000;
+  padding: 1.25rem 2rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  border-bottom: 3px solid var(--red-light);
+}
 
-  .logo {
-    font-family: var(--mono);
-    font-size: 13px;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--accent);
-  }
+.logo {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--red-light);
+}
 
-  .logo-sep {
-    width: 1px;
-    height: 14px;
-    background: var(--border-dark);
-    display: inline-block;
-    vertical-align: middle;
-  }
+.logo-sep { width: 1px; height: 16px; background: #444; display: inline-block; }
 
-  .logo-name {
-    font-size: 13px;
-    color: var(--text-muted);
-    font-family: var(--mono);
-    letter-spacing: 0.04em;
-  }
+.logo-name {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #888;
+}
 
-  main {
-    flex: 1;
-    display: grid;
-    place-items: start center;
-    padding: 3rem 1.5rem;
-  }
+.container {
+  max-width: 660px;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
 
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 2px;
-    width: 100%;
-    max-width: 560px;
-    overflow: hidden;
-  }
+.card {
+  background: var(--surface);
+  border: 2px solid #000;
+  border-radius: 0;
+}
 
-  .card-header {
-    padding: 2rem 2rem 1.5rem;
-    border-bottom: 1px solid var(--border);
-  }
+.card-header {
+  background: #000;
+  color: #fff;
+  padding: 0.85rem 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 
-  .card-title {
-    font-size: 20px;
-    font-weight: 400;
-    letter-spacing: -0.01em;
-    margin-bottom: 0.4rem;
-  }
+.card-header h2 {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
 
-  .card-subtitle {
-    font-size: 13px;
-    color: var(--text-muted);
-    line-height: 1.6;
-    font-weight: 300;
-  }
+.card-body { padding: 1.5rem 1.25rem; }
 
-  .card-body { padding: 1.75rem 2rem; }
+/* Drop zone */
+.drop-zone {
+  border: 2px dashed #000;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.12s;
+  user-select: none;
+}
+.drop-zone:hover, .drop-zone.over {
+  background: var(--red);
+  border-color: var(--red-dark);
+}
+.drop-zone:hover .drop-label, .drop-zone.over .drop-label { color: #fff; }
+.drop-zone:hover .drop-hint, .drop-zone.over .drop-hint { color: rgba(255,255,255,0.7); }
 
-  /* Drop zone */
-  .drop-zone {
-    border: 1.5px dashed var(--border-dark);
-    border-radius: 2px;
-    padding: 2.5rem 1.5rem;
-    text-align: center;
-    cursor: pointer;
-    transition: border-color 0.15s, background 0.15s;
-    position: relative;
-  }
+.drop-icon { font-size: 28px; margin-bottom: 0.5rem; }
+.drop-label { font-size: 15px; font-weight: 400; color: #000; margin-bottom: 4px; }
+.drop-hint { font-size: 12px; font-family: var(--mono); color: #666; }
+input[type=file] { display: none; }
 
-  .drop-zone:hover, .drop-zone.over {
-    border-color: var(--accent);
-    background: var(--accent-light);
-  }
+/* File chip */
+.file-chip {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface2); border: 1px solid #ccc;
+  padding: 9px 14px; margin-top: 1rem;
+}
+.file-chip-name { flex:1; font-size:13px; font-family:var(--mono); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.file-chip-size { font-size:11px; color:#666; font-family:var(--mono); }
 
-  .drop-icon {
-    width: 36px;
-    height: 36px;
-    margin: 0 auto 0.75rem;
-    opacity: 0.4;
-  }
+/* Progress */
+.progress-wrap { margin-top: 1.25rem; }
+.progress-label { font-size:12px; color:#444; font-family:var(--mono); margin-bottom:6px; }
+.progress-track { height:3px; background:#ddd; overflow:hidden; }
+.progress-bar { height:100%; background:#000; width:0%; transition:width 0.3s ease; }
 
-  .drop-label {
-    font-size: 14px;
-    color: var(--text);
-    font-weight: 400;
-    margin-bottom: 4px;
-  }
+/* Metrics */
+.metrics { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:1.25rem; }
+.metric { background:var(--surface2); border:1px solid #ddd; padding:12px; text-align:center; }
+.metric-val { font-size:28px; font-weight:400; font-family:var(--mono); letter-spacing:-0.04em; line-height:1; margin-bottom:4px; }
+.metric-label { font-size:11px; color:#666; font-family:var(--mono); }
 
-  .drop-hint {
-    font-size: 12px;
-    color: var(--text-muted);
-    font-family: var(--mono);
-  }
+/* Buttons */
+.btn {
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  width:100%; margin-top:1rem; padding:11px;
+  background:#000; color:#fff; border:none;
+  font-family:var(--mono); font-size:13px; letter-spacing:0.06em;
+  text-transform:uppercase; cursor:pointer; transition:background 0.12s;
+}
+.btn:hover { background: var(--red-dark); }
 
-  input[type=file] { display: none; }
+.btn-outline {
+  background: transparent; color:#000; border:1.5px solid #000;
+}
+.btn-outline:hover { background:#000; color:#fff; }
 
-  /* File chip */
-  .file-chip {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 2px;
-    padding: 10px 14px;
-    margin-top: 1rem;
-  }
+/* Warn / Error boxes */
+.warn-box {
+  margin-top:0.75rem; background:#FFF8EC; border:1.5px solid #D4A000; padding:12px 14px;
+}
+.warn-title { font-size:12px; font-weight:500; font-family:var(--mono); color:#7A4F00; margin-bottom:6px; }
+.warn-list { list-style:none; padding:0; font-size:12px; font-family:var(--mono); color:#7A4F00; line-height:1.8; }
 
-  .file-chip svg { flex-shrink: 0; opacity: 0.5; }
+.err-box {
+  margin-top:1rem; background:#FEE; border:1.5px solid #C00; padding:12px 14px;
+  font-size:13px; font-family:var(--mono); color:#900;
+}
 
-  .file-chip-name {
-    flex: 1;
-    font-size: 13px;
-    font-family: var(--mono);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+/* Tiendas table */
+.table-controls {
+  display:flex; gap:8px; margin-bottom:1rem; align-items:center; flex-wrap:wrap;
+}
 
-  .file-chip-size {
-    font-size: 11px;
-    color: var(--text-muted);
-    font-family: var(--mono);
-  }
+.search-input {
+  flex:1; min-width:160px; padding:7px 10px;
+  border:1.5px solid #000; background:#fff;
+  font-family:var(--mono); font-size:13px; color:#000;
+  outline:none;
+}
+.search-input:focus { border-color:var(--red); }
 
-  /* Progress */
-  .progress-wrap { margin-top: 1.25rem; }
+.table-wrap { overflow-x:auto; border:1.5px solid #000; }
 
-  .progress-label {
-    font-size: 12px;
-    color: var(--text-muted);
-    font-family: var(--mono);
-    margin-bottom: 6px;
-  }
+table {
+  width:100%; border-collapse:collapse;
+  font-family:var(--mono); font-size:13px;
+}
 
-  .progress-track {
-    height: 2px;
-    background: var(--border);
-    border-radius: 2px;
-    overflow: hidden;
-  }
+thead tr { background:#000; color:#fff; }
+thead th { padding:9px 12px; text-align:left; font-weight:500; font-size:11px; letter-spacing:0.08em; text-transform:uppercase; white-space:nowrap; }
 
-  .progress-bar {
-    height: 100%;
-    background: var(--accent);
-    border-radius: 2px;
-    width: 0%;
-    transition: width 0.3s ease;
-  }
+tbody tr { border-bottom:1px solid #e0e0e0; }
+tbody tr:hover { background:var(--surface2); }
+tbody tr.editing { background:#FFFBE6; }
 
-  /* Metrics */
-  .metrics {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin-top: 1.25rem;
-  }
+td { padding:7px 12px; vertical-align:middle; }
 
-  .metric {
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 2px;
-    padding: 12px;
-    text-align: center;
-  }
+td input {
+  width:100%; padding:3px 6px; border:1px solid #bbb;
+  font-family:var(--mono); font-size:13px; background:#fff;
+  outline:none;
+}
+td input:focus { border-color:var(--red); }
 
-  .metric-val {
-    font-size: 26px;
-    font-weight: 400;
-    font-family: var(--mono);
-    letter-spacing: -0.03em;
-    line-height: 1;
-    margin-bottom: 4px;
-  }
+.td-num { width:90px; }
+.td-dir { }
+.td-loc { width:150px; }
+.td-act { width:80px; text-align:center; }
 
-  .metric-label {
-    font-size: 11px;
-    color: var(--text-muted);
-    font-family: var(--mono);
-    letter-spacing: 0.02em;
-  }
+.btn-edit {
+  background:none; border:none; cursor:pointer;
+  font-family:var(--mono); font-size:11px; color:#666;
+  padding:3px 6px; letter-spacing:0.04em;
+  text-transform:uppercase;
+}
+.btn-edit:hover { color:var(--red); }
 
-  /* Download button */
-  .btn-download {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    width: 100%;
-    margin-top: 1rem;
-    padding: 12px;
-    background: var(--text);
-    color: var(--surface);
-    border: none;
-    border-radius: 2px;
-    font-family: var(--mono);
-    font-size: 13px;
-    letter-spacing: 0.04em;
-    cursor: pointer;
-    transition: background 0.15s;
-  }
+.btn-save {
+  background:#000; border:none; cursor:pointer;
+  font-family:var(--mono); font-size:11px; color:#fff;
+  padding:3px 6px; letter-spacing:0.04em;
+  text-transform:uppercase;
+}
+.btn-save:hover { background:var(--red-dark); }
 
-  .btn-download:hover { background: #333; }
+.btn-del {
+  background:none; border:none; cursor:pointer;
+  font-size:14px; color:#bbb; padding:3px 6px; line-height:1;
+}
+.btn-del:hover { color:var(--red); }
 
-  /* Warning box */
-  .warn-box {
-    margin-top: 0.75rem;
-    background: var(--warning-bg);
-    border: 1px solid #F0D080;
-    border-radius: 2px;
-    padding: 12px 14px;
-  }
+.add-row {
+  display:grid; grid-template-columns:90px 1fr 150px auto;
+  gap:6px; margin-top:0.75rem; align-items:center;
+}
+.add-row input {
+  padding:7px 10px; border:1.5px solid #000; background:#fff;
+  font-family:var(--mono); font-size:13px; color:#000; outline:none;
+}
+.add-row input:focus { border-color:var(--red); }
+.add-row input::placeholder { color:#aaa; }
 
-  .warn-title {
-    font-size: 12px;
-    font-weight: 500;
-    font-family: var(--mono);
-    color: var(--warning);
-    margin-bottom: 6px;
-  }
+.btn-add {
+  padding:7px 14px; background:var(--red); color:#fff; border:none;
+  font-family:var(--mono); font-size:12px; letter-spacing:0.06em;
+  text-transform:uppercase; cursor:pointer; white-space:nowrap;
+}
+.btn-add:hover { background:var(--red-dark); }
 
-  .warn-list {
-    list-style: none;
-    padding: 0;
-    font-size: 12px;
-    font-family: var(--mono);
-    color: var(--warning);
-    line-height: 1.8;
-  }
+.count-label {
+  font-family:var(--mono); font-size:11px; color:#888; margin-left:auto;
+}
 
-  /* Error box */
-  .err-box {
-    margin-top: 1rem;
-    background: #FEF0EE;
-    border: 1px solid #F8BFB5;
-    border-radius: 2px;
-    padding: 12px 14px;
-    font-size: 13px;
-    font-family: var(--mono);
-    color: var(--accent);
-  }
+.hidden { display:none !important; }
 
-  /* Success indicator */
-  .success-dot {
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--success);
-    margin-right: 6px;
-    vertical-align: middle;
-  }
-
-  footer {
-    text-align: center;
-    padding: 1.5rem;
-    font-size: 11px;
-    font-family: var(--mono);
-    color: var(--text-muted);
-    border-top: 1px solid var(--border);
-    letter-spacing: 0.04em;
-  }
-
-  .hidden { display: none; }
+footer {
+  text-align:center; padding:1.5rem;
+  font-size:11px; font-family:var(--mono);
+  color:rgba(255,255,255,0.4); letter-spacing:0.06em;
+}
 </style>
 </head>
 <body>
@@ -319,34 +259,30 @@
 <header>
   <span class="logo">PEYA</span>
   <span class="logo-sep"></span>
-  <span class="logo-name">procesador de envíos</span>
+  <span class="logo-name">normalizador de envíos</span>
 </header>
 
-<main>
+<div class="container">
+
+  <!-- PROCESADOR -->
   <div class="card">
     <div class="card-header">
-      <h1 class="card-title">Asignador de tiendas</h1>
-      <p class="card-subtitle">Subí el Excel de envíos y te devuelvo el archivo con el número de tienda en la columna E. Todo corre en tu navegador, nada se sube a ningún servidor.</p>
+      <h2>01 — Procesar archivo</h2>
     </div>
     <div class="card-body">
-
       <div class="drop-zone" id="drop-zone"
         onclick="document.getElementById('file-input').click()"
         ondragover="handleDrag(event,'over')"
         ondragleave="handleDrag(event,'out')"
         ondrop="handleDrag(event,'drop')">
-        <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-          <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M12 12V4m0 0L8 8m4-4l4 4"/>
-        </svg>
+        <div class="drop-icon">↑</div>
         <p class="drop-label">Arrastrá el archivo o hacé clic</p>
-        <p class="drop-hint">.xlsx — mismo formato de siempre</p>
+        <p class="drop-hint">.xlsx — solo necesita la hoja "Envios"</p>
         <input type="file" id="file-input" accept=".xlsx" onchange="handleFile(this.files[0])">
       </div>
 
       <div id="file-chip" class="file-chip hidden">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>
-        </svg>
+        <span style="font-size:16px">▤</span>
         <span class="file-chip-name" id="chip-name"></span>
         <span class="file-chip-size" id="chip-size"></span>
       </div>
@@ -358,37 +294,222 @@
 
       <div id="result-wrap" class="hidden">
         <div class="metrics" id="metrics"></div>
-        <button class="btn-download" onclick="downloadResult()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/>
-          </svg>
-          descargar archivo procesado
-        </button>
+        <button class="btn" onclick="downloadResult()">↓ &nbsp;descargar archivo procesado</button>
         <div id="warn-wrap" class="warn-box hidden">
-          <p class="warn-title">⚠ direcciones sin asignar</p>
+          <p class="warn-title">⚠ direcciones sin tienda asignada</p>
           <ul class="warn-list" id="warn-list"></ul>
         </div>
       </div>
 
-      <div id="err-wrap" class="err-box hidden" id="err-wrap"></div>
-
+      <div id="err-wrap" class="err-box hidden"></div>
     </div>
   </div>
-</main>
+
+  <!-- BASE DE TIENDAS -->
+  <div class="card">
+    <div class="card-header">
+      <h2>02 — Base de tiendas</h2>
+    </div>
+    <div class="card-body">
+      <p style="font-size:13px; color:#444; margin-bottom:1rem; line-height:1.6;">Editá, agregá o eliminá tiendas. Los cambios se guardan automáticamente en tu navegador y se usan al procesar el archivo.</p>
+
+      <div class="table-controls">
+        <input type="text" class="search-input" id="search-input" placeholder="Buscar por número o dirección..." oninput="renderTable()">
+        <span class="count-label" id="count-label"></span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="td-num">N° Tienda</th>
+              <th class="td-dir">Dirección</th>
+              <th class="td-loc">Localidad</th>
+              <th class="td-act"></th>
+            </tr>
+          </thead>
+          <tbody id="tiendas-body"></tbody>
+        </table>
+      </div>
+
+      <div class="add-row" style="margin-top:0.75rem;">
+        <input type="number" id="new-num" placeholder="N°">
+        <input type="text" id="new-dir" placeholder="Dirección">
+        <input type="text" id="new-loc" placeholder="Localidad">
+        <button class="btn-add" onclick="addTienda()">+ Agregar</button>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:1rem;">
+        <button class="btn btn-outline" onclick="exportTiendas()" style="margin-top:0;">↓ &nbsp;exportar base</button>
+      </div>
+    </div>
+  </div>
+
+</div>
 
 <footer>procesa localmente · sin servidores · sin cookies</footer>
 
 <script>
-let resultBlob = null;
-let origName = '';
+// ─── BASE DE TIENDAS ───────────────────────────────────────
+const DEFAULT_TIENDAS = [
+  [24,"Av.San Martin 2687","PATERNAL"],
+  [25,"Belgrano 388","BERNAL"],
+  [40,"Cl Guillermo Gaddini 109","EZEIZA"],
+  [57,"GRAL DE SAN MARTIN 3800","Florida Oeste"],
+  [66,"Luis Maria Drago 238","TORTUGUITAS"],
+  [67,"CL SALTA 957","Almirante Brown"],
+  [73,"Cl Heroes De Malvina 2839","BERAZATEGUI"],
+  [77,"Primera Junta 5800","BILLINGHURST"],
+  [79,"Cl San Martin 5355","EZPELETA"],
+  [94,"VILLEGAS ESQUINA CAÑUELAS","William Morris"],
+  [98,"INDEPENDENCIA 173","Morón"],
+  [105,"1° De Mayo 6045","VILLA LYNCH"],
+  [116,"AV VILLANUEVA 1545","Ingeniero Mascwitz"],
+  [117,"Av Triunvirato 5480","VILLA URQUIZA"],
+  [119,"Gral.San Martin 2669","LOS POLVORINES"],
+  [134,"SENADOR MORON 1480","Bella Vista"],
+  [145,"FRUCTUOSO DIAZ E. MISTRAL 3700","Garin"],
+  [146,"PTE PERON 3084","Victoria"],
+  [150,"25 De Mayo 0571","LANUS"],
+  [152,"BUSTAMANTE 678","Lanus"],
+  [169,"Nicolas Repetto 509","VILLA TESEI"],
+  [179,"Rt. 26 Esq.Corrientes","MAQUINISTA SAVIO"],
+  [180,"Cl Guatambu 204","MALVINAS ARGENTINAS"],
+  [182,"Cl Segui 750","ADROGUE"],
+  [190,"Alberti 2151","MAR DEL PLATA"],
+  [194,"Tapia De Cruz 223","ESCOBAR"],
+  [233,"Belgrano 390","CAMPANA"],
+  [270,"Hipolito Yrigoyen 1973","EL TALAR"],
+  [338,"Gelly Y Obes 4926","JOSE C. PAZ"],
+  [344,"Av Corrientes 3534","ALMAGRO"],
+  [366,"Av Olazabal 4832","VILLA URQUIZA"],
+  [403,"Chiclana 3683","BOEDO"],
+  [413,"Av Monroe 2442","BELGRANO"],
+  [414,"Av Elcano 3521","COLEGIALES"],
+  [421,"Peru 486","MONSERRAT"],
+  [438,"Angelome 2066","Funes"],
+  [448,"La Plata 1570","BOEDO"],
+  [455,"Junin 638","BALVANERA"],
+  [598,"Av Hipolito Yrigoyen 2224","SAN FERNANDO"],
+  [625,"Benicio Lopez 1735","Paraná"],
+  [633,"Ferre 6432","VILLA RIACHUELO"],
+  [709,"Av Rivadavia 11086","LINIERS"],
+  [714,"Sanabria 2469","MONTE CASTRO"],
+  [736,"Boedo 250","ALMAGRO"],
+  [806,"Independencia 1325","Salta"],
+  [809,"Av Almirante Brown 483","San Salvador"],
+  [811,"Vicente Lopez 901","Salta"],
+  [813,"Las Golondrinas 1511","Salta"],
+  [1022,"Pres.Juan D.Peron 7230","MARTIN CORONADO"],
+  [1023,"Cl Calle N°14 3880","BERAZATEGUI"],
+  [1086,"Av Velez Sarsfield 1572","BARRACAS"],
+  [1090,"Eva Peron 4640","PARQUE AVELLANEDA"],
+  [1091,"Av Santa Fe 4550","PALERMO"],
+  [1101,"Avenida Honorio Pueyrredon 652","CABALLITO"],
+  [1102,"Nogoya 3240","VILLA DEL PARQUE"],
+  [1505,"GALICIA 759","Avellaneda"],
+  [1800,"Mitre 960","Salta"],
+  [1801,"Ejercito Argentino Y Batalla De Salta","Salta"],
+];
 
-function handleDrag(e, type) {
-  e.preventDefault();
-  const dz = document.getElementById('drop-zone');
-  if (type === 'over') dz.classList.add('over');
-  else if (type === 'out') dz.classList.remove('over');
-  else { dz.classList.remove('over'); handleFile(e.dataTransfer.files[0]); }
+const STORAGE_KEY = 'peya_tiendas_v1';
+
+function loadTiendas() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return DEFAULT_TIENDAS.map(r => ({ num: r[0], dir: r[1], loc: r[2] }));
 }
+
+function saveTiendas() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tiendas)); } catch(e) {}
+}
+
+let tiendas = loadTiendas();
+let editingIdx = null;
+
+function renderTable() {
+  const q = document.getElementById('search-input').value.toLowerCase().trim();
+  const tbody = document.getElementById('tiendas-body');
+  const filtered = tiendas.map((t,i) => ({...t, _i:i}))
+    .filter(t => !q || String(t.num).includes(q) || t.dir.toLowerCase().includes(q) || t.loc.toLowerCase().includes(q));
+
+  document.getElementById('count-label').textContent = filtered.length + ' tiendas';
+
+  tbody.innerHTML = filtered.map(t => {
+    const i = t._i;
+    const isEdit = editingIdx === i;
+    if (isEdit) {
+      return `<tr class="editing" data-i="${i}">
+        <td class="td-num"><input id="e-num" value="${t.num}" type="number"></td>
+        <td class="td-dir"><input id="e-dir" value="${t.dir}"></td>
+        <td class="td-loc"><input id="e-loc" value="${t.loc}"></td>
+        <td class="td-act"><button class="btn-save" onclick="saveEdit(${i})">OK</button></td>
+      </tr>`;
+    }
+    return `<tr data-i="${i}">
+      <td class="td-num" style="font-weight:500">${t.num}</td>
+      <td class="td-dir">${t.dir}</td>
+      <td class="td-loc" style="color:#666">${t.loc}</td>
+      <td class="td-act" style="display:flex;gap:4px;justify-content:center;">
+        <button class="btn-edit" onclick="startEdit(${i})">editar</button>
+        <button class="btn-del" onclick="delTienda(${i})" title="Eliminar">×</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function startEdit(i) { editingIdx = i; renderTable(); }
+
+function saveEdit(i) {
+  const num = parseInt(document.getElementById('e-num').value);
+  const dir = document.getElementById('e-dir').value.trim();
+  const loc = document.getElementById('e-loc').value.trim();
+  if (!num || !dir) return;
+  tiendas[i] = { num, dir, loc };
+  editingIdx = null;
+  saveTiendas();
+  renderTable();
+}
+
+function delTienda(i) {
+  if (!confirm('¿Eliminar tienda ' + tiendas[i].num + '?')) return;
+  tiendas.splice(i, 1);
+  saveTiendas();
+  renderTable();
+}
+
+function addTienda() {
+  const num = parseInt(document.getElementById('new-num').value);
+  const dir = document.getElementById('new-dir').value.trim();
+  const loc = document.getElementById('new-loc').value.trim();
+  if (!num || !dir) { alert('Completá al menos el número y la dirección.'); return; }
+  tiendas.push({ num, dir, loc });
+  tiendas.sort((a,b) => a.num - b.num);
+  saveTiendas();
+  document.getElementById('new-num').value = '';
+  document.getElementById('new-dir').value = '';
+  document.getElementById('new-loc').value = '';
+  renderTable();
+}
+
+function exportTiendas() {
+  const ws = XLSX.utils.json_to_sheet(tiendas.map(t => ({ Tienda: t.num, Dirección: t.dir, Localidad: t.loc })));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'tiendas');
+  XLSX.writeFile(wb, 'tiendas_base.xlsx');
+}
+
+// ─── MATCHING ─────────────────────────────────────────────
+const MANUAL_MAP = {
+  '1° junta 5800': 77, 'primera junta 5800': 77,
+  '14 3880': 1023, 'pte. peron 3084': 146, 'pte peron 3084': 146,
+  'rt. 26 esq. corrientes': 179, 'rt. 26 esq.corrientes': 179,
+  'pres. juan domingo peron 7230': 1022,
+  'ejercito arg. y batalla de salta': 1801,
+  'ejercito argentino y batalla de salta': 1801,
+};
 
 function normalize(s) {
   if (!s) return '';
@@ -398,14 +519,16 @@ function normalize(s) {
     .replace(/^(av\.|avenida|cl|calle)\s+/, '');
 }
 
-const MANUAL_MAP = {
-  '1° junta 5800': 77, 'primera junta 5800': 77,
-  '14 3880': 1023, 'pte. peron 3084': 146, 'pte peron 3084': 146,
-  'rt. 26 esq. corrientes': 179, 'rt. 26 esq.corrientes': 179,
-  'pres. juan domingo peron 7230': 1022,
-  'ejercito arg. y batalla de salta': 1801,
-  'ejercito argentino y batalla de salta': 1801,
-};
+function buildLookup() {
+  const lookup = {};
+  const numSet = new Set();
+  for (const t of tiendas) {
+    const norm = normalize(String(t.dir));
+    lookup[norm] = t.num;
+    numSet.add(t.num);
+  }
+  return { lookup, numSet };
+}
 
 function matchTienda(addr, lookup, numSet) {
   if (!addr || typeof addr !== 'string') return null;
@@ -434,6 +557,18 @@ function matchTienda(addr, lookup, numSet) {
   return null;
 }
 
+// ─── PROCESADOR ───────────────────────────────────────────
+let resultBlob = null;
+let origName = '';
+
+function handleDrag(e, type) {
+  e.preventDefault();
+  const dz = document.getElementById('drop-zone');
+  if (type === 'over') dz.classList.add('over');
+  else if (type === 'out') dz.classList.remove('over');
+  else { dz.classList.remove('over'); handleFile(e.dataTransfer.files[0]); }
+}
+
 function setProgress(pct, label) {
   document.getElementById('progress-bar').style.width = pct + '%';
   document.getElementById('progress-label').textContent = label;
@@ -447,37 +582,21 @@ function handleFile(file) {
   origName = file.name.replace(/\.xlsx$/i, '');
   document.getElementById('chip-name').textContent = file.name;
   document.getElementById('chip-size').textContent = (file.size / 1024).toFixed(0) + ' KB';
-  show('file-chip');
-  hide('result-wrap');
-  hide('err-wrap');
-  show('progress-wrap');
+  show('file-chip'); hide('result-wrap'); hide('err-wrap'); show('progress-wrap');
   setProgress(10, 'leyendo archivo...');
 
   const reader = new FileReader();
   reader.onload = e => {
     try {
-      setProgress(30, 'cargando hojas...');
+      setProgress(30, 'cargando hoja de envíos...');
       const wb = XLSX.read(e.target.result, { type: 'array', cellDates: true });
       const wsEnvios = wb.Sheets['Envios'];
-      const wsTiendas = wb.Sheets['tiendas'];
-      if (!wsEnvios || !wsTiendas) throw new Error('No se encontraron las hojas "Envios" y "tiendas"');
+      if (!wsEnvios) throw new Error('No se encontró la hoja "Envios" en el archivo.');
 
-      setProgress(50, 'construyendo índice de tiendas...');
-      const tRows = XLSX.utils.sheet_to_json(wsTiendas, { header: 1 });
-      const lookup = {};
-      const numSet = new Set();
-      for (let i = 1; i < tRows.length; i++) {
-        const r = tRows[i];
-        if (!r || r.length < 2) continue;
-        const tid = parseInt(r[0]);
-        const dir = String(r[1] || '');
-        if (!isNaN(tid) && dir) {
-          lookup[normalize(dir)] = tid;
-          numSet.add(tid);
-        }
-      }
+      setProgress(55, 'construyendo índice de tiendas...');
+      const { lookup, numSet } = buildLookup();
 
-      setProgress(65, 'identificando tiendas...');
+      setProgress(70, 'identificando tiendas...');
       const eRows = XLSX.utils.sheet_to_json(wsEnvios, { header: 1 });
       const unmatched = new Set();
       let matched = 0;
@@ -492,15 +611,15 @@ function handleFile(file) {
         else if (addr) unmatched.add(String(addr));
       }
 
-      setProgress(85, 'generando archivo...');
+      setProgress(88, 'generando archivo...');
       const newWs = XLSX.utils.aoa_to_sheet(eRows);
       if (wsEnvios['!cols']) newWs['!cols'] = wsEnvios['!cols'];
       wb.Sheets['Envios'] = newWs;
       const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
       resultBlob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 
-      setProgress(100, 'listo');
-      setTimeout(() => hide('progress-wrap'), 400);
+      setProgress(100, 'listo ✓');
+      setTimeout(() => hide('progress-wrap'), 500);
 
       const total = eRows.length - 1;
       document.getElementById('metrics').innerHTML = [
@@ -512,7 +631,7 @@ function handleFile(file) {
       if (unmatched.size > 0) {
         document.getElementById('warn-list').innerHTML = [...unmatched].map(u => `<li>${u}</li>`).join('');
         show('warn-wrap');
-      } else hide('warn-wrap');
+      } else { hide('warn-wrap'); }
 
       show('result-wrap');
     } catch(err) {
@@ -529,11 +648,12 @@ function downloadResult() {
   if (!resultBlob) return;
   const url = URL.createObjectURL(resultBlob);
   const a = document.createElement('a');
-  a.href = url;
-  a.download = origName + '_procesado.xlsx';
-  a.click();
-  URL.revokeObjectURL(url);
+  a.href = url; a.download = origName + '_procesado.xlsx';
+  a.click(); URL.revokeObjectURL(url);
 }
+
+// Init
+renderTable();
 </script>
 </body>
 </html>
